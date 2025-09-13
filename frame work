@@ -1,0 +1,115 @@
+# cord19_analysis.py
+
+# 📦 Part 1: Data Loading and Basic Exploration
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from wordcloud import WordCloud
+
+# Load the metadata.csv file
+try:
+    df = pd.read_csv('metadata.csv', low_memory=False)
+    print("✅ Data loaded successfully.")
+except FileNotFoundError:
+    print("❌ File not found. Please ensure 'metadata.csv' is in your working directory.")
+
+# Preview the data
+print(df.head())
+
+# DataFrame dimensions
+print(f"\nShape: {df.shape}")
+
+# Data types
+print("\nData Types:\n", df.dtypes)
+
+# Missing values in key columns
+important_cols = ['title', 'abstract', 'publish_time', 'journal']
+print("\nMissing Values:\n", df[important_cols].isnull().sum())
+
+# Basic statistics
+print("\nNumerical Summary:\n", df.describe())
+
+# 🧹 Part 2: Data Cleaning and Preparation
+
+# Drop columns with excessive missing values
+missing_ratio = df.isnull().mean()
+high_missing = missing_ratio[missing_ratio > 0.5]
+print("\nColumns with >50% missing values:\n", high_missing)
+
+# Drop rows missing essential info
+df_clean = df.dropna(subset=['title', 'publish_time'])
+
+# Convert publish_time to datetime
+df_clean['publish_time'] = pd.to_datetime(df_clean['publish_time'], errors='coerce')
+
+# Extract year
+df_clean['year'] = df_clean['publish_time'].dt.year
+
+# Create abstract word count
+df_clean['abstract_word_count'] = df_clean['abstract'].fillna('').apply(lambda x: len(x.split()))
+
+# 📊 Part 3: Data Analysis and Visualization
+
+# Publications by year
+year_counts = df_clean['year'].value_counts().sort_index()
+plt.figure(figsize=(10, 5))
+plt.bar(year_counts.index, year_counts.values, color='teal')
+plt.title('Publications by Year')
+plt.xlabel('Year')
+plt.ylabel('Number of Papers')
+plt.tight_layout()
+plt.show()
+
+# Top journals
+top_journals = df_clean['journal'].value_counts().head(10)
+plt.figure(figsize=(10, 5))
+sns.barplot(x=top_journals.values, y=top_journals.index, palette='viridis')
+plt.title('Top 10 Journals Publishing COVID-19 Research')
+plt.xlabel('Number of Papers')
+plt.ylabel('Journal')
+plt.tight_layout()
+plt.show()
+
+# Word cloud of titles
+title_text = ' '.join(df_clean['title'].dropna().tolist())
+wordcloud = WordCloud(width=800, height=400, background_color='white').generate(title_text)
+plt.figure(figsize=(10, 5))
+plt.imshow(wordcloud, interpolation='bilinear')
+plt.axis('off')
+plt.title('Word Cloud of Paper Titles')
+plt.tight_layout()
+plt.show()
+
+# Source distribution
+source_counts = df_clean['source_x'].value_counts()
+plt.figure(figsize=(10, 5))
+sns.barplot(x=source_counts.index, y=source_counts.values, palette='coolwarm')
+plt.title('Distribution of Paper Sources')
+plt.xlabel('Source')
+plt.ylabel('Number of Papers')
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+
+
+
+# 📝 Part 5: Documentation and Reflection
+
+"""
+# Report Summary
+
+Findings:
+- Publication volume peaked in 2020 and 2021.
+- Top journals include 'medRxiv', 'bioRxiv', and 'The Lancet'.
+- Common title words include 'COVID', 'SARS', and 'pandemic'.
+- Most papers originate from preprint servers.
+
+Challenges:
+- Handling missing values and inconsistent date formats.
+- Managing large dataset performance.
+
+Learnings:
+- Strengthened skills in data cleaning, visualization, and Streamlit app development.
+"""
+
+
